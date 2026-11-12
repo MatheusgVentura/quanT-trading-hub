@@ -91,10 +91,17 @@ def build_dashboard_css() -> str:
 [data-testid="stSidebar"] {{
     background-color: var(--bg-deck);
     border-right: 1px solid var(--border-hairline);
+    font-family: var(--font-body);
 }}
 
-[data-testid="stSidebar"] * {{
+[data-testid="stSidebar"] :is(p, label, input, textarea, select, [data-baseweb="select"], .stMarkdown) {{
     font-family: var(--font-body);
+}}
+
+[data-testid="stIconMaterial"],
+[data-testid="stSidebar"] [data-testid="stIconMaterial"],
+.material-symbols-rounded {{
+    font-family: "Material Symbols Rounded" !important;
 }}
 
 h1, h2, h3, .qt-display {{

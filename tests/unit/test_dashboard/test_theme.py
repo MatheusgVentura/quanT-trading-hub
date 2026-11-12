@@ -59,6 +59,10 @@ def test_ac03_theme_tokens_and_anti_default_typography() -> None:
     for forbidden in ("Inter", "Roboto", "Arial"):
         assert forbidden not in css
 
+    assert '[data-testid="stSidebar"] *' not in css
+    assert '[data-testid="stIconMaterial"]' in css
+    assert "Material Symbols Rounded" in css
+
 
 def test_ac03_telemetry_strip_renders_active_and_halted_states() -> None:
     """Verify Telemetry Strip reflects ACTIVE vs HALTED circuit breaker states cleanly."""
