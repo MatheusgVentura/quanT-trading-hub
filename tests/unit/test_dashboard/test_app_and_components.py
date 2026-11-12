@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -320,3 +321,24 @@ def test_ac10_apptest_ledger_upload_renders_valid_and_rejects_corrupt_json(
         assert "valid_ledger.json" in all_markdown
     else:
         assert any(expected_error_substr in err.value for err in at.error)
+
+
+def test_ac11_apptest_cold_import_does_not_duplicate_widget_keys(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Cold package import inside Streamlit ScriptRunner renders widgets once cleanly."""
+    provider = _FakeDataProvider(_make_trending_ohlcv())
+    _patch_fake_yfinance(monkeypatch, provider, tmp_path)
+
+    # Simulate direct `streamlit run src/dashboard/app.py` where package init
+    # imports `src.dashboard.app` while Streamlit ScriptRunContext is already active.
+    monkeypatch.delitem(sys.modules, "src.dashboard.app", raising=False)
+    monkeypatch.delitem(sys.modules, "src.dashboard", raising=False)
+
+    at = AppTest.from_file(_APP_PATH, default_timeout=15)
+    at.run()
+
+    assert not at.exception
+    assert not at.error
+    assert provider.call_count == 1

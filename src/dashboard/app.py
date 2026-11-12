@@ -105,15 +105,5 @@ def render_dashboard_app(service: DashboardService | None = None) -> None:
         render_telemetry_audit_tab(snapshot)
 
 
-def _is_streamlit_runtime() -> bool:
-    """Return True when executed inside an active Streamlit script runner context."""
-    try:
-        from streamlit.runtime.scriptrunner import get_script_run_ctx
-
-        return get_script_run_ctx() is not None
-    except (ImportError, RuntimeError, AttributeError):
-        return False
-
-
-if __name__ == "__main__" or _is_streamlit_runtime():
+if __name__ in {"__main__", "__page__"}:
     render_dashboard_app()
