@@ -57,7 +57,8 @@ O projeto divide-se em pipelines desacoplados para garantir que estratégias, da
 * **Manipulação de Séries Temporais:** `pandas`, `numpy`
 * **Persistência de Dados:** `pyarrow` (Parquet)
 * **Coleta de Mercado:** `yfinance`
-* **Qualidade e Testes:** `pytest`, `pytest-cov`, `mypy`
+* **Dashboard & Visualização:** `streamlit`, `plotly`
+* **Qualidade e Testes:** `pytest`, `pytest-cov`, `mypy`, `ruff`
 
 ---
 
@@ -86,16 +87,29 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
+### 5. Executar o Dashboard Interativo Web (Fase 6)
+```powershell
+# Com o ambiente virtual ativado
+streamlit run src/dashboard/app.py
+
+# Ou diretamente via venv no Windows (PowerShell)
+.\venv\Scripts\streamlit.exe run src/dashboard/app.py
+```
+
 ---
 
 ## 🧪 Executando os Testes e Validações
 
 ```powershell
-# Executar a suíte de testes unitários com cobertura
-pytest --cov=src --cov-report=term-missing
+# Formatação e linting
+ruff check .
+ruff format --check .
 
-# Checagem de tipagem estática
-mypy src
+# Checagem de tipagem estática estrita
+mypy --strict src tests
+
+# Executar a suíte de testes com cobertura
+pytest --cov=src -v
 ```
 
 ---
@@ -108,7 +122,7 @@ mypy src
 - [x] **Fase 3:** Interface de Estratégias e Estratégia de Médias Móveis (`src/strategies/`)
 - [x] **Fase 4:** Gestão de Risco e Kill-Switch (`src/risk/`)
 - [x] **Fase 5:** Paper Trading e Execução em Sandbox (`src/execution/`)
-- [ ] **Fase 6:** Dashboard Interativo Web (Streamlit / Plotly)
+- [x] **Fase 6:** Dashboard Interativo Web (Streamlit / Plotly)
 
 ---
 
