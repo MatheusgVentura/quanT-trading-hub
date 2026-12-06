@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd
@@ -19,6 +20,7 @@ from src.dashboard.service import (
     telemetry_from_ledger,
 )
 from src.data.interfaces import IDataProvider
+from src.data.yfinance_provider import YFinanceDataProvider
 from src.execution.models import ExecutionConfig
 from src.execution.paper_broker import SimulatedPaperBroker
 from src.execution.runner import PaperTradingRunner
@@ -263,3 +265,41 @@ def test_ac02_edge_case_zero_fills_under_strict_100_brl_sizing() -> None:
     assert snapshot.trade_markers.empty
     assert snapshot.telemetry.open_shares == 0
     assert snapshot.telemetry.cash_balance == pytest.approx(100.0)
+
+
+@patch("yfinance.download")
+def test_ac04_dashboard_service_with_yfinance_provider_strips_trailing_placeholder(
+    mock_download: MagicMock,
+) -> None:
+    """Verify DashboardService runs default 3y pipeline cleanly when yf.download emits a trailing 0.0 bar."""
+    valid_ohlcv = _make_trending_ohlcv(90)
+    placeholder_date = valid_ohlcv.index[-1] + pd.Timedelta(days=1)
+    placeholder_row = pd.DataFrame(
+        {
+            "Open": [0.0],
+            "High": [0.0],
+            "Low": [0.0],
+            "Close": [float(valid_ohlcv["Close"].iloc[-1])],
+            "Volume": [0.0],
+        },
+        index=pd.DatetimeIndex([placeholder_date]),
+    )
+    combined = pd.concat([valid_ohlcv, placeholder_row])
+    combined.columns = pd.MultiIndex.from_tuples(
+        [(col, "ITUB4.SA") for col in combined.columns]
+    )
+    mock_download.return_value = combined
+
+    service = DashboardService(data_provider=YFinanceDataProvider())
+    snapshot = service.run_analysis(
+        DashboardParameters(
+            ticker="ITUB4.SA",
+            period="3y",
+            fast_period=5,
+            slow_period=12,
+        )
+    )
+
+    assert len(snapshot.ohlcv_with_indicators) == 90
+    assert snapshot.ohlcv_with_indicators.index[-1] == valid_ohlcv.index[-1]
+    assert snapshot.comparison_report.ticker == "ITUB4.SA"
