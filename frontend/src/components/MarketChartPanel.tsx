@@ -19,6 +19,7 @@ interface MarketChartPanelProps {
   slowPeriod: number;
   candles: CandlePoint[];
   markers: TradeMarkerPoint[];
+  guidedMode: boolean;
 }
 
 export function MarketChartPanel({
@@ -27,11 +28,13 @@ export function MarketChartPanel({
   slowPeriod,
   candles,
   markers,
+  guidedMode,
 }: MarketChartPanelProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hovered, setHovered] = useState<CandlePoint | null>(null);
 
-  const latest = hovered ?? (candles.length > 0 ? candles[candles.length - 1] : null);
+  const latest =
+    hovered ?? (candles.length > 0 ? candles[candles.length - 1] : null);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -133,7 +136,7 @@ export function MarketChartPanel({
             position: "belowBar",
             color: "#00C076",
             shape: "arrowUp",
-            text: `BUY ${m.shares}`,
+            text: `COMPRA ${m.shares}`,
           };
         }
         if (m.action === "HALT") {
@@ -142,7 +145,7 @@ export function MarketChartPanel({
             position: "aboveBar",
             color: "#F6465D",
             shape: "circle",
-            text: "HALT",
+            text: "TRAVA",
           };
         }
         return {
@@ -150,7 +153,7 @@ export function MarketChartPanel({
           position: "aboveBar",
           color: "#F59E0B",
           shape: "arrowDown",
-          text: "EXIT",
+          text: "SAÍDA",
         };
       });
       createSeriesMarkers(candleSeries, seriesMarkers);
@@ -192,32 +195,32 @@ export function MarketChartPanel({
       <div className="h-9 px-3 border-b border-[#22262F] bg-[#111317] flex items-center justify-between gap-4 overflow-x-auto">
         <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums shrink-0">
           <span className="font-semibold text-[#E6E8EC]">{ticker}</span>
-          <span className="text-[#5C6473]">1D</span>
+          <span className="text-[#5C6473]">DIÁRIO</span>
           {latest && (
             <>
               <span className="text-[#8B93A1]">{latest.time}</span>
-              <span>
-                <span className="text-[#5C6473]">O </span>
+              <span title="Preço de Abertura">
+                <span className="text-[#5C6473]">Abert </span>
                 <span className="text-[#E6E8EC]">{latest.open.toFixed(2)}</span>
               </span>
-              <span>
-                <span className="text-[#5C6473]">H </span>
+              <span title="Máxima do Dia">
+                <span className="text-[#5C6473]">Máx </span>
                 <span className="text-[#00C076]">{latest.high.toFixed(2)}</span>
               </span>
-              <span>
-                <span className="text-[#5C6473]">L </span>
+              <span title="Mínima do Dia">
+                <span className="text-[#5C6473]">Mín </span>
                 <span className="text-[#F6465D]">{latest.low.toFixed(2)}</span>
               </span>
-              <span>
-                <span className="text-[#5C6473]">C </span>
+              <span title="Preço de Fechamento">
+                <span className="text-[#5C6473]">Fech </span>
                 <span className="text-[#E6E8EC] font-medium">
                   {latest.close.toFixed(2)}
                 </span>
               </span>
-              <span className="hidden md:inline">
-                <span className="text-[#5C6473]">V </span>
+              <span className="hidden md:inline" title="Volume Negociado">
+                <span className="text-[#5C6473]">Vol </span>
                 <span className="text-[#8B93A1]">
-                  {Math.round(latest.volume).toLocaleString("en-US")}
+                  {Math.round(latest.volume).toLocaleString("pt-BR")}
                 </span>
               </span>
             </>
@@ -227,20 +230,36 @@ export function MarketChartPanel({
         <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums shrink-0">
           <span className="flex items-center gap-1.5 text-[#3B82F6]">
             <span className="w-2.5 h-0.5 bg-[#3B82F6] inline-block" />
-            EMA {fastPeriod}
+            Média Rápida ({fastPeriod})
             {latest?.ema_fast !== null && latest?.ema_fast !== undefined
               ? ` ${latest.ema_fast.toFixed(2)}`
               : ""}
           </span>
           <span className="flex items-center gap-1.5 text-[#F59E0B]">
             <span className="w-2.5 h-0.5 bg-[#F59E0B] inline-block" />
-            EMA {slowPeriod}
+            Média Lenta ({slowPeriod})
             {latest?.ema_slow !== null && latest?.ema_slow !== undefined
               ? ` ${latest.ema_slow.toFixed(2)}`
               : ""}
           </span>
         </div>
       </div>
+
+      {guidedMode && (
+        <div className="px-3 py-1.5 border-b border-[#1A1D24] bg-[#0E1014] text-[11px] text-[#8B93A1] flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>
+            <strong className="text-[#00C076] font-mono">▲ COMPRA</strong> =
+            entrada quando a linha azul cruza acima da amarela
+          </span>
+          <span>
+            <strong className="text-[#F59E0B] font-mono">▼ SAÍDA</strong> =
+            encerramento por sinal ou stop
+          </span>
+          <span>
+            Use a roda do mouse para dar zoom e arraste para navegar no tempo
+          </span>
+        </div>
+      )}
 
       <div ref={containerRef} className="w-full h-[380px]" />
     </div>

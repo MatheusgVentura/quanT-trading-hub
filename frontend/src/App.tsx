@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { ComparatorTab } from "./components/ComparatorTab";
 import { EquityDrawdownPanel } from "./components/EquityDrawdownPanel";
+import { GuidedDiagnosisBanner } from "./components/GuidedDiagnosisBanner";
 import { KpiTape } from "./components/KpiTape";
 import { LedgerInspectorTab } from "./components/LedgerInspectorTab";
 import { MarketChartPanel } from "./components/MarketChartPanel";
@@ -59,6 +60,7 @@ export function App() {
   ]);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("chart");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [guidedMode, setGuidedMode] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<AnalyzeResponse | null>(null);
@@ -72,7 +74,9 @@ export function App() {
         const res = await runAnalyze(target);
         setData(res);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to run analysis.");
+        setError(
+          err instanceof Error ? err.message : "Falha ao executar simulação."
+        );
       } finally {
         setLoading(false);
       }
@@ -121,27 +125,27 @@ export function App() {
   const tabs: Array<{ id: WorkspaceTab; label: string; icon: React.ReactNode }> = [
     {
       id: "chart",
-      label: "Chart & Execution",
+      label: "Gráfico e Execução",
       icon: <CandlestickChart className="w-3.5 h-3.5" />,
     },
     {
       id: "trades",
-      label: `Trade Log${data ? ` (${data.trade_summary.total_trades})` : ""}`,
+      label: `Histórico de Trades${data ? ` (${data.trade_summary.total_trades})` : ""}`,
       icon: <ListOrdered className="w-3.5 h-3.5" />,
     },
     {
       id: "monthly",
-      label: "Monthly & Dist",
+      label: "Meses e Distribuição",
       icon: <BarChart3 className="w-3.5 h-3.5" />,
     },
     {
       id: "compare",
-      label: "Comparator",
+      label: "Comparador",
       icon: <GitCompareArrows className="w-3.5 h-3.5" />,
     },
     {
       id: "ledger",
-      label: "Ledger Inspector",
+      label: "Inspetor de Ledger",
       icon: <FileJson2 className="w-3.5 h-3.5" />,
     },
   ];
@@ -155,12 +159,22 @@ export function App() {
         telemetry={data?.telemetry ?? null}
         loading={loading}
         drawerOpen={drawerOpen}
+        guidedMode={guidedMode}
         onChangeParams={handleChangeParams}
         onRun={() => void executeAnalysis()}
         onToggleDrawer={() => setDrawerOpen((v) => !v)}
+        onToggleGuidedMode={setGuidedMode}
       />
 
       {data && <KpiTape data={data} />}
+
+      {data && guidedMode && (
+        <GuidedDiagnosisBanner
+          data={data}
+          params={params}
+          onEnableMinLot={handleEnableMinLot}
+        />
+      )}
 
       {/* Workspace Tabs Strip */}
       <nav className="h-9 shrink-0 border-b border-[#22262F] bg-[#0E1014] px-3 flex items-center justify-between gap-2 overflow-x-auto">
@@ -188,17 +202,19 @@ export function App() {
         <div className="hidden md:flex items-center gap-2 font-mono text-[10px] text-[#5C6473] shrink-0">
           {data && (
             <>
-              <span>{data.meta.execution_symbol}</span>
+              <span>Fracionário: {data.meta.execution_symbol}</span>
               <span>|</span>
-              <span>{data.meta.bars} bars</span>
+              <span>{data.meta.bars} pregões</span>
               <span>|</span>
               <span>
-                {data.telemetry.allow_day_trade ? "DAY TRADE" : "SWING CUSTODY"}
+                {data.telemetry.allow_day_trade
+                  ? "MODO DAY TRADE"
+                  : "SWING TRADE (CUSTÓDIA)"}
               </span>
               <span>|</span>
             </>
           )}
-          <span>Ctrl+Enter to execute</span>
+          <span>Ctrl+Enter para simular</span>
         </div>
       </nav>
 
@@ -213,14 +229,14 @@ export function App() {
                 onClick={() => setError(null)}
                 className="text-[10px] underline ml-4 cursor-pointer"
               >
-                dismiss
+                fechar
               </button>
             </div>
           )}
 
           {loading && !data && (
             <div className="h-64 border border-[#22262F] bg-[#111317] flex items-center justify-center font-mono text-xs text-[#8B93A1]">
-              Fetching B3 market series &amp; running backtest pipeline...
+              Carregando histórico da B3 e rodando simulação quantitativa...
             </div>
           )}
 
@@ -232,10 +248,12 @@ export function App() {
                 slowPeriod={data.meta.slow_period}
                 candles={data.candles}
                 markers={data.markers}
+                guidedMode={guidedMode}
               />
               <EquityDrawdownPanel
                 equitySeries={data.equity_series}
                 drawdownSeries={data.drawdown_series}
+                guidedMode={guidedMode}
               />
             </div>
           )}

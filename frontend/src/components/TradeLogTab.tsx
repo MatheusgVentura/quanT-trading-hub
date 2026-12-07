@@ -13,6 +13,14 @@ interface TradeLogTabProps {
 type FilterMode = "ALL" | "WINNERS" | "LOSERS" | "STOPS_HALTS";
 type SortField = "trade_id" | "entry_date" | "holding_days" | "net_pnl" | "return_pct";
 
+const EXIT_REASON_LABELS: Record<string, string> = {
+  SIGNAL_EXIT: "Sinal EMA",
+  STOP_LOSS: "Stop Loss",
+  TRAILING_STOP: "Stop Móvel",
+  KILL_SWITCH_HALT: "Trava Kill-Switch",
+  OPEN: "Em Aberto",
+};
+
 function reasonBadgeClass(reason: string): string {
   switch (reason) {
     case "KILL_SWITCH_HALT":
@@ -101,7 +109,7 @@ export function TradeLogTab({
     );
     downloadFile(
       [headers.join(","), ...rows].join("\n"),
-      `${ticker.replace(".", "_")}_trade_log.csv`,
+      `${ticker.replace(".", "_")}_historico_trades.csv`,
       "text/csv;charset=utf-8"
     );
   };
@@ -109,7 +117,7 @@ export function TradeLogTab({
   const handleExportJson = () => {
     downloadFile(
       JSON.stringify({ ticker, summary, trades: filtered }, null, 2),
-      `${ticker.replace(".", "_")}_trade_log.json`,
+      `${ticker.replace(".", "_")}_historico_trades.json`,
       "application/json"
     );
   };
@@ -119,22 +127,22 @@ export function TradeLogTab({
       {/* Dense Trade Summary Strip */}
       <div className="border border-[#22262F] bg-[#111317] grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 divide-x divide-[#22262F] font-mono tabular-nums">
         <div className="p-2.5">
-          <div className="text-[10px] uppercase text-[#5C6473]">Trades</div>
+          <div className="text-[10px] uppercase text-[#5C6473]">Operações</div>
           <div className="text-sm font-semibold text-[#E6E8EC]">
             {summary.total_trades}{" "}
             <span className="text-[10px] text-[#8B93A1]">
-              ({summary.closed_trades}C / {summary.open_trades}O)
+              ({summary.closed_trades}F / {summary.open_trades}A)
             </span>
           </div>
         </div>
         <div className="p-2.5">
-          <div className="text-[10px] uppercase text-[#5C6473]">Win Rate</div>
+          <div className="text-[10px] uppercase text-[#5C6473]">Taxa de Acerto</div>
           <div className="text-sm font-semibold text-[#E6E8EC]">
             {summary.win_rate_pct.toFixed(1)}%
           </div>
         </div>
         <div className="p-2.5">
-          <div className="text-[10px] uppercase text-[#5C6473]">Avg Win / Loss</div>
+          <div className="text-[10px] uppercase text-[#5C6473]">Média Ganho / Perda</div>
           <div className="text-sm font-semibold">
             <span className="text-[#00C076]">{fmtPct(summary.avg_win_pct)}</span>
             <span className="text-[#5C6473]"> / </span>
@@ -142,7 +150,7 @@ export function TradeLogTab({
           </div>
         </div>
         <div className="p-2.5">
-          <div className="text-[10px] uppercase text-[#5C6473]">Expectancy</div>
+          <div className="text-[10px] uppercase text-[#5C6473]">Média por Trade</div>
           <div
             className={`text-sm font-semibold ${
               summary.expectancy_brl >= 0 ? "text-[#00C076]" : "text-[#F6465D]"
@@ -152,7 +160,7 @@ export function TradeLogTab({
           </div>
         </div>
         <div className="p-2.5">
-          <div className="text-[10px] uppercase text-[#5C6473]">Net PnL</div>
+          <div className="text-[10px] uppercase text-[#5C6473]">Lucro Líquido</div>
           <div
             className={`text-sm font-semibold ${
               summary.total_net_pnl >= 0 ? "text-[#00C076]" : "text-[#F6465D]"
@@ -162,13 +170,13 @@ export function TradeLogTab({
           </div>
         </div>
         <div className="p-2.5">
-          <div className="text-[10px] uppercase text-[#5C6473]">B3 Fees</div>
+          <div className="text-[10px] uppercase text-[#5C6473]">Taxas B3</div>
           <div className="text-sm font-semibold text-[#8B93A1]">
             {fmtBrl(summary.total_b3_fees, 4)}
           </div>
         </div>
         <div className="p-2.5">
-          <div className="text-[10px] uppercase text-[#5C6473]">Avg Hold</div>
+          <div className="text-[10px] uppercase text-[#5C6473]">Duração Média</div>
           <div className="text-sm font-semibold text-[#E6E8EC]">
             {summary.avg_holding_days.toFixed(1)}d
           </div>
@@ -180,10 +188,10 @@ export function TradeLogTab({
         <div className="flex items-center border border-[#22262F] bg-[#111317]">
           {(
             [
-              ["ALL", "All"],
-              ["WINNERS", "Winners"],
-              ["LOSERS", "Losers"],
-              ["STOPS_HALTS", "Stops / Halts"],
+              ["ALL", "Todos"],
+              ["WINNERS", "Lucro"],
+              ["LOSERS", "Prejuízo"],
+              ["STOPS_HALTS", "Stops / Travas"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -209,7 +217,7 @@ export function TradeLogTab({
             className="h-7 px-2.5 border border-[#22262F] bg-[#111317] hover:border-[#2F3542] disabled:opacity-40 text-xs font-mono text-[#C8CDD6] flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3 h-3" />
-            CSV
+            Exportar CSV
           </button>
           <button
             type="button"
@@ -218,7 +226,7 @@ export function TradeLogTab({
             className="h-7 px-2.5 border border-[#22262F] bg-[#111317] hover:border-[#2F3542] disabled:opacity-40 text-xs font-mono text-[#C8CDD6] flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3 h-3" />
-            JSON
+            Exportar JSON
           </button>
         </div>
       </div>
@@ -227,14 +235,14 @@ export function TradeLogTab({
       {trades.length === 0 ? (
         <div className="border border-[#22262F] bg-[#111317] p-6 text-center space-y-2">
           <div className="font-mono text-xs text-[#E6E8EC]">
-            No executed trades under current capital &amp; strict risk cap.
+            Nenhuma operação executada com o capital e limite de risco atuais.
           </div>
           <p className="text-xs text-[#8B93A1] max-w-lg mx-auto">
-            With R$ 100 initial capital and strict 2% risk/trade (R$ 2.00 max loss per
-            entry), assets whose 5% stop distance exceeds R$ 2.00 per share cannot size a
-            1-share fractional lot. Enable{" "}
-            <span className="font-mono text-[#E6E8EC]">Min-Lot Override (1 sh)</span> or
-            increase initial capital to inspect simulated round-trip executions.
+            Com R$ 100 de capital inicial e risco estrito de 2% por trade (máximo R$ 2,00
+            de risco por entrada), ações cujo stop de 5% custa mais que R$ 2,00 por cota
+            não permitem comprar 1 ação. Ative{" "}
+            <span className="font-mono text-[#E6E8EC]">Liberar 1 Ação (Estudo)</span> ou
+            aumente o capital inicial para ver todas as compras e vendas.
           </p>
           {onEnableMinLot && (
             <button
@@ -242,7 +250,7 @@ export function TradeLogTab({
               onClick={onEnableMinLot}
               className="mt-2 h-7 px-3 bg-[#E6E8EC] hover:bg-white text-[#0A0B0D] font-mono text-xs font-medium cursor-pointer"
             >
-              Enable Min-Lot Override &amp; Re-Run
+              Liberar 1 Ação e Rodar Novamente
             </button>
           )}
         </div>
@@ -266,30 +274,30 @@ export function TradeLogTab({
                     onClick={() => toggleSort("entry_date")}
                     className="inline-flex items-center gap-1 hover:text-[#E6E8EC] cursor-pointer"
                   >
-                    Entry <ArrowUpDown className="w-2.5 h-2.5" />
+                    Entrada <ArrowUpDown className="w-2.5 h-2.5" />
                   </button>
                 </th>
-                <th className="py-2 px-3 text-left">Exit</th>
+                <th className="py-2 px-3 text-left">Saída</th>
                 <th className="py-2 px-3 text-right">
                   <button
                     type="button"
                     onClick={() => toggleSort("holding_days")}
                     className="inline-flex items-center gap-1 hover:text-[#E6E8EC] cursor-pointer"
                   >
-                    Days <ArrowUpDown className="w-2.5 h-2.5" />
+                    Dias <ArrowUpDown className="w-2.5 h-2.5" />
                   </button>
                 </th>
-                <th className="py-2 px-3 text-right">Qty</th>
-                <th className="py-2 px-3 text-right">Entry Px</th>
-                <th className="py-2 px-3 text-right">Exit Px</th>
-                <th className="py-2 px-3 text-right">B3 Fees</th>
+                <th className="py-2 px-3 text-right">Qtd</th>
+                <th className="py-2 px-3 text-right">P. Compra</th>
+                <th className="py-2 px-3 text-right">P. Venda</th>
+                <th className="py-2 px-3 text-right">Taxas B3</th>
                 <th className="py-2 px-3 text-right">
                   <button
                     type="button"
                     onClick={() => toggleSort("net_pnl")}
                     className="inline-flex items-center gap-1 hover:text-[#E6E8EC] cursor-pointer"
                   >
-                    Net PnL <ArrowUpDown className="w-2.5 h-2.5" />
+                    Resultado <ArrowUpDown className="w-2.5 h-2.5" />
                   </button>
                 </th>
                 <th className="py-2 px-3 text-right">
@@ -298,10 +306,10 @@ export function TradeLogTab({
                     onClick={() => toggleSort("return_pct")}
                     className="inline-flex items-center gap-1 hover:text-[#E6E8EC] cursor-pointer"
                   >
-                    Ret % <ArrowUpDown className="w-2.5 h-2.5" />
+                    Retorno % <ArrowUpDown className="w-2.5 h-2.5" />
                   </button>
                 </th>
-                <th className="py-2 px-3 text-right">Reason</th>
+                <th className="py-2 px-3 text-right">Motivo Saída</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1A1D24]">
@@ -315,7 +323,7 @@ export function TradeLogTab({
                     <td className="py-1.5 px-3 text-[#5C6473]">{t.trade_id}</td>
                     <td className="py-1.5 px-3 text-[#C8CDD6]">{t.entry_date}</td>
                     <td className="py-1.5 px-3 text-[#C8CDD6]">
-                      {t.exit_date ?? "OPEN"}
+                      {t.exit_date ?? "EM ABERTO"}
                     </td>
                     <td className="py-1.5 px-3 text-right text-[#8B93A1]">
                       {t.holding_days}d
@@ -352,7 +360,7 @@ export function TradeLogTab({
                           t.exit_reason
                         )}`}
                       >
-                        {t.exit_reason}
+                        {EXIT_REASON_LABELS[t.exit_reason] ?? t.exit_reason}
                       </span>
                     </td>
                   </tr>

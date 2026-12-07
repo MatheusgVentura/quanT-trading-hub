@@ -13,17 +13,17 @@ interface MonthlyHeatmapTabProps {
 
 const MONTHS = [
   "Jan",
-  "Feb",
+  "Fev",
   "Mar",
-  "Apr",
-  "May",
+  "Abr",
+  "Mai",
   "Jun",
   "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
+  "Ago",
+  "Set",
+  "Out",
   "Nov",
-  "Dec",
+  "Dez",
 ];
 
 function heatCellStyle(val: number | null): React.CSSProperties {
@@ -59,10 +59,10 @@ export function MonthlyHeatmapTab({
       <div className="border border-[#22262F] bg-[#111317]">
         <div className="h-9 px-3 border-b border-[#22262F] flex items-center justify-between font-mono text-[11px]">
           <span className="uppercase tracking-wider text-[#8B93A1]">
-            Monthly Returns Matrix (%) — Risk-Managed Strategy
+            Mapa de Calor de Retornos Mensais (%) — Estratégia c/ Proteção
           </span>
           <span className="text-[10px] text-[#5C6473]">
-            Compounded monthly returns | — = No trading sessions
+            Verde = mês positivo | Vermelho = mês negativo | — = sem pregão
           </span>
         </div>
 
@@ -70,14 +70,14 @@ export function MonthlyHeatmapTab({
           <table className="w-full border-collapse font-mono text-xs tabular-nums">
             <thead>
               <tr className="border-b border-[#22262F] bg-[#0E1014] text-[#5C6473] text-[10px] uppercase">
-                <th className="py-2 px-3 text-left">Year</th>
+                <th className="py-2 px-3 text-left">Ano</th>
                 {MONTHS.map((m) => (
                   <th key={m} className="py-2 px-2 text-right">
                     {m}
                   </th>
                 ))}
                 <th className="py-2 px-3 text-right border-l border-[#22262F] text-[#C8CDD6]">
-                  YTD
+                  No Ano
                 </th>
               </tr>
             </thead>
@@ -117,54 +117,54 @@ export function MonthlyHeatmapTab({
       <div className="border border-[#22262F] bg-[#111317]">
         <div className="h-9 px-3 border-b border-[#22262F] flex items-center justify-between font-mono text-[11px]">
           <span className="uppercase tracking-wider text-[#8B93A1]">
-            Daily Return Distribution Histogram
+            Distribuição dos Retornos Diários (Histograma)
           </span>
           <span className="text-[11px] text-[#C8CDD6] tabular-nums">
             {hoveredBin
-              ? `${hoveredBin.label}: ${hoveredBin.count} sessions`
-              : "Hover bars to inspect bucket frequency"}
+              ? `Faixa ${hoveredBin.label}: ${hoveredBin.count} pregões`
+              : "Passe o mouse nas barras para ver quantos dias caíram em cada faixa"}
           </span>
         </div>
 
         {/* Summary Tail Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-5 divide-x divide-[#22262F] border-b border-[#22262F] font-mono tabular-nums">
           <div className="p-2.5">
-            <div className="text-[10px] uppercase text-[#5C6473]">Mean Daily</div>
+            <div className="text-[10px] uppercase text-[#5C6473]">Média Diária</div>
             <div className="text-xs font-semibold text-[#E6E8EC]">
               {fmtPct(distribution.mean_pct)}
             </div>
           </div>
           <div className="p-2.5">
-            <div className="text-[10px] uppercase text-[#5C6473]">Median Daily</div>
+            <div className="text-[10px] uppercase text-[#5C6473]">Mediana Diária</div>
             <div className="text-xs font-semibold text-[#E6E8EC]">
               {fmtPct(distribution.median_pct)}
             </div>
           </div>
           <div className="p-2.5">
-            <div className="text-[10px] uppercase text-[#5C6473]">Daily Std Dev</div>
+            <div className="text-[10px] uppercase text-[#5C6473]">Oscilação (Desvio)</div>
             <div className="text-xs font-semibold text-[#8B93A1]">
               {distribution.std_pct.toFixed(2)}%
             </div>
           </div>
           <div className="p-2.5">
-            <div className="text-[10px] uppercase text-[#5C6473]">Best Session</div>
+            <div className="text-[10px] uppercase text-[#5C6473]">Melhor Dia</div>
             <div className="text-xs font-semibold text-[#00C076]">
               {fmtPct(distribution.best_day_pct)}
             </div>
           </div>
           <div className="p-2.5">
-            <div className="text-[10px] uppercase text-[#5C6473]">Worst Session</div>
+            <div className="text-[10px] uppercase text-[#5C6473]">Pior Dia</div>
             <div className="text-xs font-semibold text-[#F6465D]">
               {fmtPct(distribution.worst_day_pct)}
             </div>
           </div>
         </div>
 
-        {/* SVG Bar Chart */}
+        {/* Bar Chart */}
         <div className="p-4">
           {distribution.bins.length === 0 ? (
             <div className="h-44 flex items-center justify-center font-mono text-xs text-[#5C6473]">
-              No return observations available.
+              Nenhum pregão disponível para distribuição.
             </div>
           ) : (
             <div className="h-52 flex items-end gap-1.5 pt-4">

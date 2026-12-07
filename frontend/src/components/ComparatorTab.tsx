@@ -74,7 +74,7 @@ export function ComparatorTab({ baseParams }: ComparatorTabProps) {
         setResult(res);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Comparison failed.");
+      setError(err instanceof Error ? err.message : "Falha na comparação.");
     } finally {
       setLoading(false);
     }
@@ -148,7 +148,7 @@ export function ComparatorTab({ baseParams }: ComparatorTabProps) {
                 : "text-[#8B93A1] hover:text-[#E6E8EC]"
             }`}
           >
-            Multi-Asset (B3)
+            Várias Ações (B3)
           </button>
           <button
             type="button"
@@ -159,7 +159,7 @@ export function ComparatorTab({ baseParams }: ComparatorTabProps) {
                 : "text-[#8B93A1] hover:text-[#E6E8EC]"
             }`}
           >
-            Multi-EMA ({baseParams.ticker})
+            Várias Médias EMA ({baseParams.ticker})
           </button>
         </div>
 
@@ -169,7 +169,7 @@ export function ComparatorTab({ baseParams }: ComparatorTabProps) {
             value={tickersInput}
             onChange={(e) => setTickersInput(e.target.value)}
             className="flex-1 min-w-[260px] h-7 px-2.5 bg-[#0A0B0D] border border-[#22262F] focus:border-[#3B82F6] focus:outline-none font-mono text-xs text-[#E6E8EC]"
-            placeholder="ITUB4.SA, PETR4.SA, VALE3.SA, WEGE3.SA (max 8)"
+            placeholder="ITUB4.SA, PETR4.SA, VALE3.SA, WEGE3.SA (máx 8)"
           />
         ) : (
           <input
@@ -177,7 +177,7 @@ export function ComparatorTab({ baseParams }: ComparatorTabProps) {
             value={emaPairsInput}
             onChange={(e) => setEmaPairsInput(e.target.value)}
             className="flex-1 min-w-[260px] h-7 px-2.5 bg-[#0A0B0D] border border-[#22262F] focus:border-[#3B82F6] focus:outline-none font-mono text-xs text-[#E6E8EC]"
-            placeholder="5/13, 9/21, 12/26, 20/50 (max 8)"
+            placeholder="5/13, 9/21, 12/26, 20/50 (máx 8)"
           />
         )}
 
@@ -188,7 +188,7 @@ export function ComparatorTab({ baseParams }: ComparatorTabProps) {
           className="h-7 px-3 bg-[#E6E8EC] hover:bg-white disabled:opacity-50 text-[#0A0B0D] font-mono text-xs font-medium flex items-center gap-1.5 cursor-pointer"
         >
           <Play className="w-3 h-3 fill-current" />
-          {loading ? "Comparing..." : "Run Comparison"}
+          {loading ? "Comparando..." : "Comparar Agora"}
         </button>
       </div>
 
@@ -198,13 +198,21 @@ export function ComparatorTab({ baseParams }: ComparatorTabProps) {
         </div>
       )}
 
+      {!result && !loading && (
+        <div className="border border-[#22262F] bg-[#111317] p-6 text-center text-xs text-[#8B93A1]">
+          Escolha se quer comparar <strong className="text-[#E6E8EC]">várias ações da B3</strong> ou{" "}
+          <strong className="text-[#E6E8EC]">diferentes pares de médias EMA</strong> no mesmo ativo e clique em{" "}
+          <span className="font-mono text-[#E6E8EC]">Comparar Agora</span>.
+        </div>
+      )}
+
       {result && (
         <>
           {/* Overlaid Normalized Equity Chart */}
           <div className="border border-[#22262F] bg-[#0A0B0D]">
             <div className="h-9 px-3 border-b border-[#22262F] bg-[#111317] flex items-center justify-between gap-2 overflow-x-auto font-mono text-[11px]">
               <span className="uppercase tracking-wider text-[#8B93A1] shrink-0">
-                Normalized Equity Comparison (Base 100)
+                Comparação de Evolução de R$ 100
               </span>
               <div className="flex items-center gap-3 shrink-0">
                 {result.items.map((item, idx) => (
@@ -226,16 +234,16 @@ export function ComparatorTab({ baseParams }: ComparatorTabProps) {
             <table className="w-full border-collapse font-mono text-xs tabular-nums">
               <thead>
                 <tr className="border-b border-[#22262F] bg-[#0E1014] text-[#5C6473] text-[10px] uppercase">
-                  <th className="py-2 px-3 text-left">Scenario</th>
-                  <th className="py-2 px-3 text-right">Return</th>
-                  <th className="py-2 px-3 text-right">B&amp;H</th>
-                  <th className="py-2 px-3 text-right">CAGR</th>
+                  <th className="py-2 px-3 text-left">Cenário</th>
+                  <th className="py-2 px-3 text-right">Retorno</th>
+                  <th className="py-2 px-3 text-right">Segurar</th>
+                  <th className="py-2 px-3 text-right">Ao Ano</th>
                   <th className="py-2 px-3 text-right">Sharpe</th>
-                  <th className="py-2 px-3 text-right">Max DD</th>
-                  <th className="py-2 px-3 text-right">PF</th>
-                  <th className="py-2 px-3 text-right">Win %</th>
+                  <th className="py-2 px-3 text-right">Pior Queda</th>
+                  <th className="py-2 px-3 text-right">Fator Lucro</th>
+                  <th className="py-2 px-3 text-right">Acerto %</th>
                   <th className="py-2 px-3 text-right">Trades</th>
-                  <th className="py-2 px-3 text-right">Paper Eq</th>
+                  <th className="py-2 px-3 text-right">Saldo R$ 100</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1A1D24]">

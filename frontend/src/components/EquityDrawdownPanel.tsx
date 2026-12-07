@@ -13,11 +13,13 @@ import type { DrawdownPoint, EquityPoint } from "../types/terminal";
 interface EquityDrawdownPanelProps {
   equitySeries: EquityPoint[];
   drawdownSeries: DrawdownPoint[];
+  guidedMode: boolean;
 }
 
 export function EquityDrawdownPanel({
   equitySeries,
   drawdownSeries,
+  guidedMode,
 }: EquityDrawdownPanelProps) {
   const eqRef = useRef<HTMLDivElement | null>(null);
   const ddRef = useRef<HTMLDivElement | null>(null);
@@ -153,29 +155,39 @@ export function EquityDrawdownPanel({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
       {/* Equity Comparison */}
       <div className="border border-[#22262F] bg-[#0A0B0D] flex flex-col">
-        <div className="h-8 px-3 border-b border-[#22262F] bg-[#111317] flex items-center justify-between font-mono text-[11px]">
-          <span className="uppercase tracking-wider text-[#8B93A1]">
-            Equity Curve (Base 100)
+        <div className="h-8 px-3 border-b border-[#22262F] bg-[#111317] flex items-center justify-between font-mono text-[11px] gap-2">
+          <span className="uppercase tracking-wider text-[#8B93A1] truncate">
+            Evolução de R$ 100 Investidos
           </span>
-          <div className="flex items-center gap-3 text-[10px]">
-            <span className="text-[#00C076]">● Risk-Adj</span>
-            <span className="text-[#3B82F6]">● Baseline</span>
-            <span className="text-[#5C6473]">-- Buy &amp; Hold</span>
+          <div className="flex items-center gap-3 text-[10px] shrink-0">
+            <span className="text-[#00C076]">● Com Proteção</span>
+            <span className="text-[#3B82F6]">● Sem Proteção</span>
+            <span className="text-[#5C6473]">-- Segurar (B&amp;H)</span>
           </div>
         </div>
+        {guidedMode && (
+          <div className="px-3 py-1 border-b border-[#1A1D24] bg-[#0E1014] text-[10px] text-[#8B93A1]">
+            Mostra quanto R$ 100 teriam virado ao longo do tempo. Se a linha verde ficar acima da cinza, a estratégia ganhou de apenas segurar a ação.
+          </div>
+        )}
         <div ref={eqRef} className="w-full h-[220px]" />
       </div>
 
       {/* Underwater Drawdown */}
       <div className="border border-[#22262F] bg-[#0A0B0D] flex flex-col">
-        <div className="h-8 px-3 border-b border-[#22262F] bg-[#111317] flex items-center justify-between font-mono text-[11px]">
-          <span className="uppercase tracking-wider text-[#8B93A1]">
-            Underwater Drawdown (%)
+        <div className="h-8 px-3 border-b border-[#22262F] bg-[#111317] flex items-center justify-between font-mono text-[11px] gap-2">
+          <span className="uppercase tracking-wider text-[#8B93A1] truncate">
+            Queda a partir do Topo (Drawdown %)
           </span>
-          <span className="text-[10px] text-[#F6465D]">
-            ● Risk-Managed Peak-to-Trough
+          <span className="text-[10px] text-[#F6465D] shrink-0">
+            ● Estratégia c/ Proteção
           </span>
         </div>
+        {guidedMode && (
+          <div className="px-3 py-1 border-b border-[#1A1D24] bg-[#0E1014] text-[10px] text-[#8B93A1]">
+            Quanto mais fundo o gráfico vermelho desce, maior o susto temporário. 0% significa que você está no maior patrimônio histórico.
+          </div>
+        )}
         <div ref={ddRef} className="w-full h-[220px]" />
       </div>
     </div>

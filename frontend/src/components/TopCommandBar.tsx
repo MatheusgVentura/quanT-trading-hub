@@ -1,15 +1,18 @@
 import {
   Activity,
+  GraduationCap,
   Play,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Terminal,
 } from "lucide-react";
 import type {
   AnalyzeRequestPayload,
   PresetAsset,
   TelemetryData,
 } from "../types/terminal";
+import { InfoTooltip } from "./InfoTooltip";
 
 interface TopCommandBarProps {
   params: AnalyzeRequestPayload;
@@ -18,10 +21,21 @@ interface TopCommandBarProps {
   telemetry: TelemetryData | null;
   loading: boolean;
   drawerOpen: boolean;
+  guidedMode: boolean;
   onChangeParams: (patch: Partial<AnalyzeRequestPayload>) => void;
   onRun: () => void;
   onToggleDrawer: () => void;
+  onToggleGuidedMode: (guided: boolean) => void;
 }
+
+const PERIOD_LABELS: Record<string, string> = {
+  "6mo": "6M",
+  "1y": "1A",
+  "2y": "2A",
+  "3y": "3A",
+  "5y": "5A",
+  "10y": "10A",
+};
 
 export function TopCommandBar({
   params,
@@ -30,9 +44,11 @@ export function TopCommandBar({
   telemetry,
   loading,
   drawerOpen,
+  guidedMode,
   onChangeParams,
   onRun,
   onToggleDrawer,
+  onToggleGuidedMode,
 }: TopCommandBarProps) {
   const isHalted = telemetry?.kill_switch_status === "HALTED";
 
@@ -61,7 +77,7 @@ export function TopCommandBar({
             onKeyDown={(e) => {
               if (e.key === "Enter") onRun();
             }}
-            aria-label="Ticker symbol"
+            aria-label="Código do ativo"
             className="w-24 h-7 px-2 bg-[#0A0B0D] border border-[#22262F] focus:border-[#3B82F6] focus:outline-none font-mono text-xs text-[#E6E8EC] uppercase"
             placeholder="ITUB4.SA"
           />
@@ -95,14 +111,16 @@ export function TopCommandBar({
               <button
                 key={p}
                 type="button"
-                onClick={() => onChangeParams({ period: p, start_date: null, end_date: null })}
+                onClick={() =>
+                  onChangeParams({ period: p, start_date: null, end_date: null })
+                }
                 className={`h-7 px-2 font-mono text-[11px] uppercase transition-colors cursor-pointer ${
                   active
                     ? "bg-[#22262F] text-white font-medium"
                     : "text-[#8B93A1] hover:text-[#E6E8EC] hover:bg-[#16191F]"
                 }`}
               >
-                {p}
+                {PERIOD_LABELS[p] ?? p}
               </button>
             );
           })}
@@ -110,16 +128,25 @@ export function TopCommandBar({
 
         {/* Inline EMA Fast / Slow */}
         <div className="hidden lg:flex items-center gap-1.5 pl-2 border-l border-[#22262F]">
-          <span className="text-[11px] font-mono text-[#5C6473]">EMA</span>
+          <span className="text-[11px] font-mono text-[#8B93A1] flex items-center gap-0.5">
+            EMA
+            <InfoTooltip
+              title="Médias Móveis (EMA Rápida / Lenta)"
+              description="A estratégia compara a média de curto prazo (azul) com a de longo prazo (amarela). Compra quando a rápida cruza acima da lenta e vende quando cruza abaixo."
+              howToRead="Padrão clássico: 9 / 21 dias. Números menores operam mais vezes; maiores filtram ruído."
+            />
+          </span>
           <input
             type="number"
             min={2}
             max={250}
             value={params.fast_period}
             onChange={(e) =>
-              onChangeParams({ fast_period: Math.max(2, Number(e.target.value) || 2) })
+              onChangeParams({
+                fast_period: Math.max(2, Number(e.target.value) || 2),
+              })
             }
-            aria-label="Fast EMA period"
+            aria-label="Período da média rápida"
             className="w-12 h-7 px-1.5 bg-[#0A0B0D] border border-[#22262F] focus:border-[#3B82F6] focus:outline-none font-mono text-xs text-[#3B82F6] text-right tabular-nums"
           />
           <span className="text-[#5C6473] font-mono">/</span>
@@ -129,27 +156,60 @@ export function TopCommandBar({
             max={252}
             value={params.slow_period}
             onChange={(e) =>
-              onChangeParams({ slow_period: Math.max(3, Number(e.target.value) || 3) })
+              onChangeParams({
+                slow_period: Math.max(3, Number(e.target.value) || 3),
+              })
             }
-            aria-label="Slow EMA period"
+            aria-label="Período da média lenta"
             className="w-12 h-7 px-1.5 bg-[#0A0B0D] border border-[#22262F] focus:border-[#F59E0B] focus:outline-none font-mono text-xs text-[#F59E0B] text-right tabular-nums"
           />
         </div>
       </div>
 
-      {/* Right: Telemetry Pill + Risk Drawer + Run */}
+      {/* Right: Mode Toggle + Telemetry Pill + Risk Drawer + Run */}
       <div className="flex items-center gap-2 shrink-0">
+        {/* Guided vs Pro Toggle */}
+        <div
+          className="hidden sm:flex items-center border border-[#22262F] bg-[#0A0B0D]"
+          title="Alterne entre Modo Guiado (com explicações para iniciantes) e Modo Pro (terminal compacto)"
+        >
+          <button
+            type="button"
+            onClick={() => onToggleGuidedMode(true)}
+            className={`h-7 px-2 flex items-center gap-1 font-mono text-[11px] cursor-pointer transition-colors ${
+              guidedMode
+                ? "bg-[#22262F] text-[#00C076] font-medium"
+                : "text-[#8B93A1] hover:text-[#E6E8EC]"
+            }`}
+          >
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>Guiado</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggleGuidedMode(false)}
+            className={`h-7 px-2 flex items-center gap-1 font-mono text-[11px] cursor-pointer transition-colors ${
+              !guidedMode
+                ? "bg-[#22262F] text-white font-medium"
+                : "text-[#8B93A1] hover:text-[#E6E8EC]"
+            }`}
+          >
+            <Terminal className="w-3.5 h-3.5" />
+            <span>Pro</span>
+          </button>
+        </div>
+
         {telemetry && (
           <div
-            className={`hidden sm:flex items-center gap-1.5 h-7 px-2.5 border font-mono text-[11px] tabular-nums ${
+            className={`hidden md:flex items-center gap-1.5 h-7 px-2.5 border font-mono text-[11px] tabular-nums ${
               isHalted
                 ? "border-[#F6465D]/50 bg-[#F6465D]/10 text-[#F6465D]"
                 : "border-[#00C076]/30 bg-[#00C076]/10 text-[#00C076]"
             }`}
             title={
               isHalted
-                ? `Kill-Switch HALTED: ${telemetry.halt_reason}`
-                : `Kill-Switch ACTIVE | Symbol: ${telemetry.execution_symbol}`
+                ? `Disjuntor acionado (${telemetry.halt_reason}): novas ordens bloqueadas.`
+                : `Proteção Kill-Switch ativa | Código fracionário: ${telemetry.execution_symbol}`
             }
           >
             {isHalted ? (
@@ -157,7 +217,7 @@ export function TopCommandBar({
             ) : (
               <ShieldCheck className="w-3.5 h-3.5" />
             )}
-            <span>{telemetry.kill_switch_status}</span>
+            <span>{isHalted ? "TRAVADO" : "ATIVO"}</span>
             <span className="text-[#5C6473]">|</span>
             <span className="text-[#8B93A1]">
               {telemetry.observed_latency_ms.toFixed(0)}ms
@@ -175,7 +235,7 @@ export function TopCommandBar({
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Risk & Params</span>
+          <span className="hidden sm:inline">Risco e Config</span>
         </button>
 
         <button
@@ -185,7 +245,7 @@ export function TopCommandBar({
           className="h-7 px-3 bg-[#E6E8EC] hover:bg-white disabled:opacity-50 text-[#0A0B0D] font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <Play className="w-3 h-3 fill-current" />
-          <span>{loading ? "Running..." : "Execute"}</span>
+          <span>{loading ? "Rodando..." : "Simular"}</span>
         </button>
       </div>
     </header>
