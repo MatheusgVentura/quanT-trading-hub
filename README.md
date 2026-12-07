@@ -57,7 +57,8 @@ O projeto divide-se em pipelines desacoplados para garantir que estratégias, da
 * **Manipulação de Séries Temporais:** `pandas`, `numpy`
 * **Persistência de Dados:** `pyarrow` (Parquet)
 * **Coleta de Mercado:** `yfinance`
-* **Dashboard & Visualização:** `streamlit`, `plotly`
+* **Terminal Quant Institucional (`src/api/` + `frontend/`):** `fastapi`, `uvicorn`, `react`, `vite`, `tailwindcss`, `lightweight-charts`
+* **Dashboard Legado:** `streamlit`, `plotly`
 * **Qualidade e Testes:** `pytest`, `pytest-cov`, `mypy`, `ruff`
 
 ---
@@ -87,13 +88,31 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-### 5. Executar o Dashboard Interativo Web (Fase 6)
+### 5. Executar o Terminal Quant Institucional (Fase 8 — Recomendado)
+```powershell
+# 1) Compilar o frontend React/Vite (apenas na primeira vez ou após alterações)
+cd frontend
+npm install
+npm run build
+cd ..
+
+# 2) Subir o servidor unificado FastAPI (API + Terminal SPA em http://127.0.0.1:8000)
+.\venv\Scripts\uvicorn.exe src.api.app:app --host 127.0.0.1 --port 8000
+```
+
+Para desenvolvimento com hot-reload (dois terminais):
+```powershell
+# Terminal 1 (API):
+.\venv\Scripts\uvicorn.exe src.api.app:app --reload --port 8000
+
+# Terminal 2 (Frontend Vite em http://127.0.0.1:5173):
+cd frontend && npm run dev
+```
+
+### 6. Executar o Dashboard Legado Streamlit (Fase 6)
 ```powershell
 # Com o ambiente virtual ativado
 streamlit run src/dashboard/app.py
-
-# Ou diretamente via venv no Windows (PowerShell)
-.\venv\Scripts\streamlit.exe run src/dashboard/app.py
 ```
 
 ---
@@ -123,6 +142,8 @@ pytest --cov=src -v
 - [x] **Fase 4:** Gestão de Risco e Kill-Switch (`src/risk/`)
 - [x] **Fase 5:** Paper Trading e Execução em Sandbox (`src/execution/`)
 - [x] **Fase 6:** Dashboard Interativo Web (Streamlit / Plotly)
+- [x] **Fase 7:** Sanitização de Barra Trailing Incompleta do Yahoo Finance (`src/data/`)
+- [x] **Fase 8:** Terminal Quant Institucional (`FastAPI` + `React/Vite/Tailwind` + `TradingView Lightweight Charts`)
 
 ---
 
