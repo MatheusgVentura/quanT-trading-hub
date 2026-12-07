@@ -24,6 +24,7 @@ import type {
 } from "./types/terminal";
 
 type WorkspaceTab = "chart" | "trades" | "monthly" | "compare" | "ledger";
+type ChartFocus = "price" | "equity" | "drawdown";
 
 const DEFAULT_PARAMS: AnalyzeRequestPayload = {
   ticker: "ITUB4.SA",
@@ -56,9 +57,9 @@ export function App() {
     "2y",
     "3y",
     "5y",
-    "10y",
   ]);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("chart");
+  const [chartFocus, setChartFocus] = useState<ChartFocus>("price");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [guidedMode, setGuidedMode] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -109,8 +110,15 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [executeAnalysis]);
 
-  const handleChangeParams = (patch: Partial<AnalyzeRequestPayload>) => {
-    setParams((prev) => ({ ...prev, ...patch }));
+  const handleChangeParams = (
+    patch: Partial<AnalyzeRequestPayload>,
+    autoRun = false
+  ) => {
+    const next = { ...params, ...patch };
+    setParams(next);
+    if (autoRun) {
+      void executeAnalysis(next);
+    }
   };
 
   const handleEnableMinLot = () => {
@@ -125,27 +133,27 @@ export function App() {
   const tabs: Array<{ id: WorkspaceTab; label: string; icon: React.ReactNode }> = [
     {
       id: "chart",
-      label: "Gráfico e Execução",
+      label: "Gráficos",
       icon: <CandlestickChart className="w-3.5 h-3.5" />,
     },
     {
       id: "trades",
-      label: `Histórico de Trades${data ? ` (${data.trade_summary.total_trades})` : ""}`,
+      label: `Trades${data ? ` (${data.trade_summary.total_trades})` : ""}`,
       icon: <ListOrdered className="w-3.5 h-3.5" />,
     },
     {
       id: "monthly",
-      label: "Meses e Distribuição",
+      label: "Meses",
       icon: <BarChart3 className="w-3.5 h-3.5" />,
     },
     {
       id: "compare",
-      label: "Comparador",
+      label: "Comparar",
       icon: <GitCompareArrows className="w-3.5 h-3.5" />,
     },
     {
       id: "ledger",
-      label: "Inspetor de Ledger",
+      label: "Ledger JSON",
       icon: <FileJson2 className="w-3.5 h-3.5" />,
     },
   ];
@@ -166,7 +174,7 @@ export function App() {
         onToggleGuidedMode={setGuidedMode}
       />
 
-      {data && <KpiTape data={data} />}
+      {data && <KpiTape data={data} guidedMode={guidedMode} />}
 
       {data && guidedMode && (
         <GuidedDiagnosisBanner
@@ -177,7 +185,7 @@ export function App() {
       )}
 
       {/* Workspace Tabs Strip */}
-      <nav className="h-9 shrink-0 border-b border-[#22262F] bg-[#0E1014] px-3 flex items-center justify-between gap-2 overflow-x-auto">
+      <nav className="h-9 shrink-0 border-b border-[#22262F] bg-[#0E1014] px-4 flex items-center justify-between gap-2 overflow-x-auto">
         <div className="flex items-center h-full">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
@@ -199,28 +207,36 @@ export function App() {
           })}
         </div>
 
-        <div className="hidden md:flex items-center gap-2 font-mono text-[10px] text-[#5C6473] shrink-0">
-          {data && (
-            <>
-              <span>Fracionário: {data.meta.execution_symbol}</span>
-              <span>|</span>
-              <span>{data.meta.bars} pregões</span>
-              <span>|</span>
-              <span>
-                {data.telemetry.allow_day_trade
-                  ? "MODO DAY TRADE"
-                  : "SWING TRADE (CUSTÓDIA)"}
-              </span>
-              <span>|</span>
-            </>
-          )}
-          <span>Ctrl+Enter para simular</span>
-        </div>
+        {/* Single-chart focus switcher in Simples mode */}
+        {activeTab === "chart" && guidedMode && data && (
+          <div className="flex items-center border border-[#22262F] bg-[#0A0B0D] shrink-0">
+            {(
+              [
+                ["price", "Preço e Sinais"],
+                ["equity", "Evolução R$ 100"],
+                ["drawdown", "Queda (Drawdown)"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setChartFocus(id)}
+                className={`h-6 px-2.5 font-mono text-[10px] cursor-pointer transition-colors ${
+                  chartFocus === id
+                    ? "bg-[#22262F] text-white font-medium"
+                    : "text-[#8B93A1] hover:text-[#E6E8EC]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </nav>
 
       {/* Main Content + Optional Parameter Drawer */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        <main className="flex-1 min-w-0 overflow-y-auto p-3 space-y-3">
+        <main className="flex-1 min-w-0 overflow-y-auto p-4 space-y-3">
           {error && (
             <div className="border border-[#F6465D]/40 bg-[#F6465D]/10 px-3 py-2 font-mono text-xs text-[#F6465D] flex items-center justify-between">
               <span>{error}</span>
@@ -236,26 +252,54 @@ export function App() {
 
           {loading && !data && (
             <div className="h-64 border border-[#22262F] bg-[#111317] flex items-center justify-center font-mono text-xs text-[#8B93A1]">
-              Carregando histórico da B3 e rodando simulação quantitativa...
+              Carregando histórico da B3...
             </div>
           )}
 
           {activeTab === "chart" && data && (
-            <div className="space-y-3">
-              <MarketChartPanel
-                ticker={data.meta.ticker}
-                fastPeriod={data.meta.fast_period}
-                slowPeriod={data.meta.slow_period}
-                candles={data.candles}
-                markers={data.markers}
-                guidedMode={guidedMode}
-              />
-              <EquityDrawdownPanel
-                equitySeries={data.equity_series}
-                drawdownSeries={data.drawdown_series}
-                guidedMode={guidedMode}
-              />
-            </div>
+            guidedMode ? (
+              <div>
+                {chartFocus === "price" && (
+                  <MarketChartPanel
+                    ticker={data.meta.ticker}
+                    fastPeriod={data.meta.fast_period}
+                    slowPeriod={data.meta.slow_period}
+                    candles={data.candles}
+                    markers={data.markers}
+                    tall
+                  />
+                )}
+                {chartFocus === "equity" && (
+                  <EquityDrawdownPanel
+                    equitySeries={data.equity_series}
+                    drawdownSeries={data.drawdown_series}
+                    view="equity"
+                  />
+                )}
+                {chartFocus === "drawdown" && (
+                  <EquityDrawdownPanel
+                    equitySeries={data.equity_series}
+                    drawdownSeries={data.drawdown_series}
+                    view="drawdown"
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <MarketChartPanel
+                  ticker={data.meta.ticker}
+                  fastPeriod={data.meta.fast_period}
+                  slowPeriod={data.meta.slow_period}
+                  candles={data.candles}
+                  markers={data.markers}
+                />
+                <EquityDrawdownPanel
+                  equitySeries={data.equity_series}
+                  drawdownSeries={data.drawdown_series}
+                  view="both"
+                />
+              </div>
+            )
           )}
 
           {activeTab === "trades" && data && (
@@ -282,7 +326,7 @@ export function App() {
         <ParameterDrawer
           open={drawerOpen}
           params={params}
-          onChangeParams={handleChangeParams}
+          onChangeParams={(p) => handleChangeParams(p, false)}
           onClose={() => setDrawerOpen(false)}
           onRun={() => void executeAnalysis()}
         />

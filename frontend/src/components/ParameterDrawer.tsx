@@ -70,6 +70,57 @@ export function ParameterDrawer({
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-4">
+        {/* Médias Móveis (EMA) */}
+        <section>
+          <h3 className="font-mono text-[10px] uppercase tracking-wider text-[#5C6473] mb-1">
+            Estratégia (Cruzamento de Médias EMA)
+          </h3>
+          <FieldRow
+            label="Média Rápida (dias)"
+            hint="Linha azul no gráfico"
+            tooltip={{
+              title: "EMA Rápida",
+              description:
+                "Média exponencial de curto prazo. Quando cruza acima da lenta, gera sinal de compra.",
+            }}
+          >
+            <input
+              type="number"
+              min={2}
+              max={250}
+              value={params.fast_period}
+              onChange={(e) =>
+                onChangeParams({
+                  fast_period: Math.max(2, Number(e.target.value) || 2),
+                })
+              }
+              className={numInputClass}
+            />
+          </FieldRow>
+          <FieldRow
+            label="Média Lenta (dias)"
+            hint="Linha amarela no gráfico"
+            tooltip={{
+              title: "EMA Lenta",
+              description:
+                "Média exponencial de longo prazo. Funciona como referência de tendência.",
+            }}
+          >
+            <input
+              type="number"
+              min={3}
+              max={252}
+              value={params.slow_period}
+              onChange={(e) =>
+                onChangeParams({
+                  slow_period: Math.max(3, Number(e.target.value) || 3),
+                })
+              }
+              className={numInputClass}
+            />
+          </FieldRow>
+        </section>
+
         {/* Capital & Sizing */}
         <section>
           <h3 className="font-mono text-[10px] uppercase tracking-wider text-[#5C6473] mb-1">

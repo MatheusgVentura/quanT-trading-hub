@@ -19,7 +19,7 @@ interface MarketChartPanelProps {
   slowPeriod: number;
   candles: CandlePoint[];
   markers: TradeMarkerPoint[];
-  guidedMode: boolean;
+  tall?: boolean;
 }
 
 export function MarketChartPanel({
@@ -28,10 +28,11 @@ export function MarketChartPanel({
   slowPeriod,
   candles,
   markers,
-  guidedMode,
+  tall = false,
 }: MarketChartPanelProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hovered, setHovered] = useState<CandlePoint | null>(null);
+  const [showMarkers, setShowMarkers] = useState<boolean>(true);
 
   const latest =
     hovered ?? (candles.length > 0 ? candles[candles.length - 1] : null);
@@ -58,7 +59,7 @@ export function MarketChartPanel({
       },
       rightPriceScale: {
         borderColor: "#22262F",
-        scaleMargins: { top: 0.08, bottom: 0.24 },
+        scaleMargins: { top: 0.08, bottom: 0.22 },
       },
       timeScale: {
         borderColor: "#22262F",
@@ -77,21 +78,22 @@ export function MarketChartPanel({
       wickDownColor: "#F6465D",
     });
 
-    const candleData = candles.map((c) => ({
-      time: c.time as Time,
-      open: c.open,
-      high: c.high,
-      low: c.low,
-      close: c.close,
-    }));
-    candleSeries.setData(candleData);
+    candleSeries.setData(
+      candles.map((c) => ({
+        time: c.time as Time,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+      }))
+    );
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
       priceScaleId: "volume",
     });
     chart.priceScale("volume").applyOptions({
-      scaleMargins: { top: 0.82, bottom: 0.0 },
+      scaleMargins: { top: 0.84, bottom: 0.0 },
     });
     volumeSeries.setData(
       candles.map((c) => ({
@@ -99,8 +101,8 @@ export function MarketChartPanel({
         value: c.volume,
         color:
           c.close >= c.open
-            ? "rgba(0, 192, 118, 0.25)"
-            : "rgba(246, 70, 93, 0.25)",
+            ? "rgba(0, 192, 118, 0.22)"
+            : "rgba(246, 70, 93, 0.22)",
       }))
     );
 
@@ -128,7 +130,7 @@ export function MarketChartPanel({
         .map((c) => ({ time: c.time as Time, value: c.ema_slow as number }))
     );
 
-    if (markers.length > 0) {
+    if (showMarkers && markers.length > 0) {
       const seriesMarkers: SeriesMarker<Time>[] = markers.map((m) => {
         if (m.action === "BUY") {
           return {
@@ -136,7 +138,7 @@ export function MarketChartPanel({
             position: "belowBar",
             color: "#00C076",
             shape: "arrowUp",
-            text: `COMPRA ${m.shares}`,
+            text: "C",
           };
         }
         if (m.action === "HALT") {
@@ -145,7 +147,7 @@ export function MarketChartPanel({
             position: "aboveBar",
             color: "#F6465D",
             shape: "circle",
-            text: "TRAVA",
+            text: "!",
           };
         }
         return {
@@ -153,7 +155,7 @@ export function MarketChartPanel({
           position: "aboveBar",
           color: "#F59E0B",
           shape: "arrowDown",
-          text: "SAÍDA",
+          text: "V",
         };
       });
       createSeriesMarkers(candleSeries, seriesMarkers);
@@ -167,8 +169,7 @@ export function MarketChartPanel({
         setHovered(null);
         return;
       }
-      const key = String(param.time);
-      setHovered(byTime.get(key) ?? null);
+      setHovered(byTime.get(String(param.time)) ?? null);
     });
 
     chart.timeScale().fitContent();
@@ -187,41 +188,23 @@ export function MarketChartPanel({
       observer.disconnect();
       chart.remove();
     };
-  }, [candles, markers]);
+  }, [candles, markers, showMarkers]);
 
   return (
     <div className="border border-[#22262F] bg-[#0A0B0D] flex flex-col">
-      {/* Compact OHLCV HUD Bar */}
+      {/* Clean OHLCV + Legend + Signals Toggle */}
       <div className="h-9 px-3 border-b border-[#22262F] bg-[#111317] flex items-center justify-between gap-4 overflow-x-auto">
         <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums shrink-0">
           <span className="font-semibold text-[#E6E8EC]">{ticker}</span>
-          <span className="text-[#5C6473]">DIÁRIO</span>
           {latest && (
             <>
               <span className="text-[#8B93A1]">{latest.time}</span>
-              <span title="Preço de Abertura">
-                <span className="text-[#5C6473]">Abert </span>
-                <span className="text-[#E6E8EC]">{latest.open.toFixed(2)}</span>
+              <span className="text-[#E6E8EC] font-medium">
+                R$ {latest.close.toFixed(2)}
               </span>
-              <span title="Máxima do Dia">
-                <span className="text-[#5C6473]">Máx </span>
-                <span className="text-[#00C076]">{latest.high.toFixed(2)}</span>
-              </span>
-              <span title="Mínima do Dia">
-                <span className="text-[#5C6473]">Mín </span>
-                <span className="text-[#F6465D]">{latest.low.toFixed(2)}</span>
-              </span>
-              <span title="Preço de Fechamento">
-                <span className="text-[#5C6473]">Fech </span>
-                <span className="text-[#E6E8EC] font-medium">
-                  {latest.close.toFixed(2)}
-                </span>
-              </span>
-              <span className="hidden md:inline" title="Volume Negociado">
-                <span className="text-[#5C6473]">Vol </span>
-                <span className="text-[#8B93A1]">
-                  {Math.round(latest.volume).toLocaleString("pt-BR")}
-                </span>
+              <span className="hidden md:inline text-[#5C6473]">
+                Máx <span className="text-[#00C076]">{latest.high.toFixed(2)}</span>{" "}
+                • Mín <span className="text-[#F6465D]">{latest.low.toFixed(2)}</span>
               </span>
             </>
           )}
@@ -230,38 +213,31 @@ export function MarketChartPanel({
         <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums shrink-0">
           <span className="flex items-center gap-1.5 text-[#3B82F6]">
             <span className="w-2.5 h-0.5 bg-[#3B82F6] inline-block" />
-            Média Rápida ({fastPeriod})
-            {latest?.ema_fast !== null && latest?.ema_fast !== undefined
-              ? ` ${latest.ema_fast.toFixed(2)}`
-              : ""}
+            EMA {fastPeriod}
           </span>
           <span className="flex items-center gap-1.5 text-[#F59E0B]">
             <span className="w-2.5 h-0.5 bg-[#F59E0B] inline-block" />
-            Média Lenta ({slowPeriod})
-            {latest?.ema_slow !== null && latest?.ema_slow !== undefined
-              ? ` ${latest.ema_slow.toFixed(2)}`
-              : ""}
+            EMA {slowPeriod}
           </span>
+          <button
+            type="button"
+            onClick={() => setShowMarkers((v) => !v)}
+            className={`h-6 px-2 border text-[10px] cursor-pointer transition-colors ${
+              showMarkers
+                ? "border-[#00C076]/40 bg-[#00C076]/10 text-[#00C076]"
+                : "border-[#22262F] bg-[#0A0B0D] text-[#8B93A1]"
+            }`}
+            title="Mostrar ou esconder as setas de Compra (C) e Venda (V) no gráfico"
+          >
+            Sinais: {showMarkers ? "ON" : "OFF"}
+          </button>
         </div>
       </div>
 
-      {guidedMode && (
-        <div className="px-3 py-1.5 border-b border-[#1A1D24] bg-[#0E1014] text-[11px] text-[#8B93A1] flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>
-            <strong className="text-[#00C076] font-mono">▲ COMPRA</strong> =
-            entrada quando a linha azul cruza acima da amarela
-          </span>
-          <span>
-            <strong className="text-[#F59E0B] font-mono">▼ SAÍDA</strong> =
-            encerramento por sinal ou stop
-          </span>
-          <span>
-            Use a roda do mouse para dar zoom e arraste para navegar no tempo
-          </span>
-        </div>
-      )}
-
-      <div ref={containerRef} className="w-full h-[380px]" />
+      <div
+        ref={containerRef}
+        className={`w-full ${tall ? "h-[480px]" : "h-[360px]"}`}
+      />
     </div>
   );
 }
